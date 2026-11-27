@@ -11,7 +11,8 @@ avem ROM). Până se deblochează asta, construim experiență și credibilitate
 Faza 0  Setup + contact echipă      ──┐
 Faza 1  Primul PR (R6 build)          ├─ în paralel, nu depind de R7
 Faza 2  Învățat qemu-eos + Ghidra   ──┘
-Faza 3  Poarta R7: rulare cod / dump ROM   ← depinde de echipă
+Faza 2b (opțional) cameră ieftină bine suportată – sfatul maintainerului
+Faza 3  Poarta R7: rulare cod / dump ROM   ← BLOCAT (confirmat 2026-11-27)
 Faza 4  R7 în qemu-eos + platform/R7 minimal
 Faza 5  Test pe camera reală (doar cu echipa)
 ```
@@ -26,30 +27,34 @@ Faza 5  Test pe camera reală (doar cu echipa)
 - [ ] `git config --global user.name / user.email`
 - [ ] Personal Access Token GitHub pentru `git push`
 - [ ] Versiunea firmware R7: `_____`
-- [ ] Intrat pe Discord, trimis `discord_question.md`
+- [x] Discord: R7 blocat, confirmat (vezi `README.md`)
+- [ ] Mesajele pe Discord / în issue-uri le scrie Darius cu cuvintele lui,
+      scurt și concret. Echipa observă textul copiat din LLM și răspunde greu la el.
 
-**Rezultat:** știm dacă cineva lucrează deja la R7 și ce le-ar fi util.
+## Faza 1 – Primul PR mic (săptămânile 1–3)
 
-## Faza 1 – Primul PR: build-ul R6.150 (săptămânile 1–3)
+**Revizuit 2026-11-27:** R6.150 NU e un PR mic. Cu `make -k` apar 33 de
+constante lipsă (`GMT_FUNCTABLE`, `MALLOC_STRUCT_ADDR`, buffere YUV...),
+headere lipsă (`state-object.h`, `mvr.h`, `property_whitelist.h`) și nici
+nu ajunge la link (unde vor lipsi stub-uri). `consts.h` R6 are 27 de linii,
+R5 are 157. E practic un port complet (ca commit-ul `0edfbe280 R5: full
+build`) și cere ROM de R6, pe care nu îl avem. Rămâne material de studiu.
 
-R6 e cea mai apropiată cameră de R7 cu cod în repo și nu compilează (3 erori):
+Candidați reali din issue-urile deschise (verificat 2026-11-27):
 
-| Eroare | Unde e folosită | Probabil se definește în |
-|---|---|---|
-| `PLAY_MODE` | `src/gui-common.h:231` | `platform/R6.150/` (consts / internals) |
-| `Q_BTN_NAME` | `src/module.c:1497` | `platform/R6.150/gui.h` |
-| `DISPLAY_IS_ON` | `src/fio-ml.c:203` | `platform/R6.150/consts.h` |
+| Issue | Ce e | Mărime | Notă |
+|---|---|---|---|
+| #255 `menu_find_by_name()` creează meniu dacă nu-l găsește | refactor API meniu, design dat de maintainer | mediu | pur C, verificabil prin build pe toate camerele |
+| #320 `TASK_LOOP`: warning GCC16 `k` nefolosit | 44 de utilizări | mic | maintainerul a respins suprimarea warning-ului (PR #288): vrea fix real, nu `__attribute__((unused))`. Propunem abordarea în issue înainte de cod |
+| #248 FIO întoarce handle, nu pointer | bug de design vechi | mare | doar studiu deocamdată |
 
-Pași:
-1. Întrebăm pe Discord dacă e dorit (să nu ne suprapunem cu PR #62).
-2. Pentru fiecare: vezi cum e definit la R5.152 → înțelegi ce înseamnă →
-   decizi dacă valoarea e la fel pe R6 sau trebuie căutată în ROM.
-   Valorile necunoscute NU se inventează: se lasă dezactivat cu comentariu.
-3. `make FATAL_WARNINGS=y` în `platform/R6.150` trece, `make` în `platform/` trece.
-4. Branch `r6-fix-build` din `dev`, commit-uri cu prefix `R6: ...`, PR.
+Pași pentru oricare:
+1. Comentariu în issue: ce vrem să facem și cum, înainte de cod.
+2. Branch din `upstream/dev`, cod scris de Darius, commit cu prefix (`menu: ...`).
+3. `make FATAL_WARNINGS=y -j16` în `platform/` trece pentru toate camerele.
+4. PR cu mențiunea folosirii LLM.
 
-**Ce înveți:** structura unui `platform/`, ce e un stub, `consts.h`,
-`features.h`, fluxul de PR al proiectului. Exact ce trebuie pentru R7.
+Atenție: echipa observă PR-urile generate de AI (vezi comentariile din #288).
 
 ## Faza 2 – Unelte: qemu-eos și Ghidra (săptămânile 2–6)
 
@@ -60,15 +65,34 @@ Pași:
       se folosesc pentru învățat – ROM-urile Canon nu se distribuie liber)
 - [ ] Exercițiu: găsit în ROM 2–3 funcții din `platform/R6.150/stubs.S`
 
-## Faza 3 – Poarta R7 (depinde de răspunsul echipei)
+## Faza 2b – Opțional: o cameră ieftină, bine suportată
 
-Întrebarea centrală: **cum rulăm primul cod pe R7 / cum obținem ROM-ul?**
+Sfatul direct al maintainerului (Discord, 2026-11-27): cumpără o cameră
+ieftină și bine suportată și învață pe ea. Cu ea poți face tot ce pe R7 nu
+se poate: rulezi ML, faci dump de ROM, compari cod cu Ghidra, testezi PR-uri.
+
+| Cameră | De ce | Notă |
+|---|---|---|
+| EOS M | mirrorless, ieftină second-hand, cea mai matură susținere | DIGIC 5, departe de R7 ca arhitectură |
+| EOS RP / EOS R | mirrorless RF ca R7, DIGIC 8, în `ML_CAMS`, lucru activ (PR #279–#281, #329) | cea mai apropiată de R7 dintre cele accesibile |
+| R5 | DIGIC X ca R7 | scumpă |
+
+Înainte de cumpărare: confirmăm pe Discord că modelul și versiunea de
+firmware respective pornesc ML azi.
+
+## Faza 3 – Poarta R7
+
+**Stare 2026-11-27: blocat.** Echipa confirmă că Canon a închis metodele
+prin care rula `autoexec.bin` și nu există momentan o cale. Nu e ceva ce
+putem forța noi; urmărim Discord/forum pentru noutăți.
+
+Întrebarea centrală rămâne: **cum rulăm primul cod pe R7 / cum obținem ROM-ul?**
 
 | Cale | Ce presupune | Risc |
 |---|---|---|
 | Metodă cunoscută de echipă | urmăm instrucțiunile lor | mic, dacă e validată |
 | PTP (USB) | studiat ML PTP Ext / libpict / MLinstall, comenzi Canon disponibile pe R7 | citire = mic; scriere = NU fără echipă |
-| Fișierul de update firmware Canon (.FIR) | analiză pe PC, dacă se poate decripta | zero pentru cameră |
+| Fișierul de update firmware Canon (.FIR) | analiză pe PC, dacă se poate decripta. Pistă: [d8_oracle](https://github.com/lclevy/d8_oracle) (Laurent Clévy, Hack.lu 2025) decriptează FIR DIGIC 8 folosind un dump existent; vezi issue #334. De aflat dacă există ceva similar pentru DIGIC X | zero pentru cameră |
 | UART hardware | deschis camera, pad-uri neidentificate | mare, nu facem |
 
 **Nu activăm boot flag-ul și nu rulăm MLinstall pe R7 în faza asta.**

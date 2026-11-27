@@ -32,10 +32,28 @@ Valori DIGIC X comune din qemu-eos (probabil valabile și pentru R7, de verifica
 - `bootflags_addr = 0xE3FF8000`
 - 2 nuclee CPU
 
+## Răspunsuri de pe Discord (2026-11-27)
+
+- **WalterSchulz:** „R7 is more difficult because Canon locked down the
+  methods we used to make autoexec.bin run on older cams. ATM we cannot
+  offer a way to make it happen.” → **nu există metodă de a rula cod pe R7.**
+- **names_are_hard** (maintainer), sfat pentru cineva fără cameră suportată:
+  „The easiest way would be for you to buy a cheap, well supported cam,
+  and learn from the code on that.”
+- names_are_hard despre mesajele scrise de LLM: „You're mostly copying LLM
+  output, and not all terms are defined, so it's difficult to answer your
+  questions.” → **pe Discord scriem cu cuvintele noastre.**
+- Tehnic (despre cât citește senzorul):
+  - structurile EDMAC (transferuri DMA) codifică câte rânduri/coloane se copiază;
+  - firmware-ul configurează timing-ul senzorului prin ADTG, care decide cât se
+    citește; apoi se poate decupa;
+  - documentația EDMAC e parțial greșită; maintainerul corectează comentariile
+    din cod când demonstrează ceva.
+
 ## Ce nu știm (blocante)
 
 - [ ] Versiunea de firmware de pe camera noastră: `_____`
-- [ ] Există o metodă de a rula cod pe R7? (Canon Basic / UART / altceva)
+- [x] Există o metodă de a rula cod pe R7? **Nu, confirmat de echipă 2026-11-27.**
 - [ ] Există un dump de ROM pentru R7 la cineva din echipă?
 - [ ] Cine mai lucrează la R7 / Digic X acum?
 
@@ -52,9 +70,12 @@ Vezi `PLAN.md` (fazele 0–5).
 | [Fujihack](https://fujihack.org/) | exemplu complet de RE pe firmware de cameră | Fujifilm, dar metoda e aceeași |
 | [QEMU internals (Airbus)](https://airbus-seclab.github.io/qemu_blog/) | machine, memory regions, devices, interrupts | pentru a adăuga R7 în qemu-eos (scris pe QEMU 4.2, ca qemu-eos) |
 | [Teardown Kolari R7](https://kolarivision.com/canon-eos-r7-disassembly-and-teardown/) | poze cu placa | fără cipuri/pad-uri UART identificate |
+| [w1ngs-77/canon-open-gate](https://github.com/w1ngs-77/canon-open-gate) | analiză offline RAW R5 C (rânduri stocate vs vizibile), scripturi Python | făcut cu ajutor AI (Codex), de verificat; R5 C nu e R7 |
 | [Magic-Lantern-Tools](https://github.com/neetfrog/Magic-Lantern-Tools) | procesare MLV pe Windows | irelevant pentru port; conține binare terțe |
 
 ## Jurnal
 
 - 2026-11-27: setup fork + upstream, toolchain arm-none-eabi 13.2.1,
   verificat starea R7 în repo și în qemu-eos.
+- 2026-11-27: Discord confirmă că R7 e blocat (Canon a închis metodele de
+  boot). R6.150 e port incomplet, nu PR mic. Plan revizuit.
